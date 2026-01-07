@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>儿童识字小报生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        /* API Key 输入界面 */
+        .api-key-screen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: calc(100vh - 40px);
+        }
+
+        .api-key-card {
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .api-key-card h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 24px;
+        }
+
+        .api-key-card p {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .help-text {
+            background: #f0f5ff;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .help-text a {
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        .help-text a:hover {
+            text-decoration: underline;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            opacity: 0.9;
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #333;
+            margin-top: 10px;
+        }
+
+        .btn-secondary:hover {
+            background: #e5e5e5;
+        }
+
+        /* 主界面 */
+        .main-screen {
+            display: none;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 36px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .card h2 {
+            margin-bottom: 20px;
+            color: #333;
+            font-size: 20px;
+        }
+
+        /* 加载动画 */
+        .loading-screen {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .loading-hint {
+            font-size: 14px;
+            color: #999;
+        }
+
+        /* 结果展示 */
+        .result-screen {
+            display: none;
+        }
+
+        .result-image {
+            width: 100%;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .result-info {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        /* 错误提示 */
+        .error-message {
+            background: #fff2f0;
+            border: 1px solid #ffccc7;
+            border-radius: 6px;
+            padding: 12px;
+            color: #ff4d4f;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .error-message .close {
+            float: right;
+            cursor: pointer;
+            font-size: 20px;
+            line-height: 1;
+        }
+
+        /* 页脚 */
+        .footer {
+            text-align: center;
+            color: white;
+            margin-top: 30px;
+            opacity: 0.8;
+            font-size: 14px;
+        }
+
+        .change-api {
+            color: white;
+            text-decoration: underline;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- API Key 输入界面 -->
+        <div id="apiKeyScreen" class="api-key-screen">
+            <div class="api-key-card">
+                <h1>欢迎使用识字小报生成器</h1>
+                <p>请输入您的 Nano Banana Pro API Key 开始使用</p>
+
+                <form id="apiKeyForm">
+                    <div class="form-group">
+                        <label for="apiKey">API Key：</label>
+                        <input
+                            type="password"
+                            id="apiKey"
+                            placeholder="请输入您的 API Key"
+                            required
+                        >
+                    </div>
+
+                    <div class="help-text">
+                        <strong>如何获取 API Key：</strong><br>
+                        访问 <a href="https://kie.ai/api-key" target="_blank">https://kie.ai/api-key</a> 获取您的 API Key
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">开始使用</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 主界面 -->
+        <div id="mainScreen" class="main-screen">
+            <div class="header">
+                <h1>儿童识字小报生成器</h1>
+                <p>选择场景，输入标题，一键生成儿童识字学习小报<span class="change-api" onclick="changeApiKey()">[更换 API Key]</span></p>
+            </div>
+
+            <div id="errorMessage" class="error-message">
+                <span class="close" onclick="hideError()">&times;</span>
+                <span id="errorText"></span>
+            </div>
+
+            <!-- 输入表单 -->
+            <div id="inputForm" class="card">
+                <h2>生成设置</h2>
+                <form id="generateForm">
+                    <div class="form-group">
+                        <label for="scene">选择主题/场景：</label>
+                        <select id="scene" required>
+                            <option value="">请选择场景</option>
+                            <option value="超市">超市</option>
+                            <option value="医院">医院</option>
+                            <option value="公园">公园</option>
+                            <option value="学校">学校</option>
+                            <option value="图书馆">图书馆</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="title">输入大标题：</label>
+                        <input
+                            type="text"
+                            id="title"
+                            placeholder="例如：《走进超市》"
+                            maxlength="50"
+                            required
+                        >
+                        <small style="color: #999; font-size: 12px; margin-top: 4px; display: block;">
+                            建议格式：《标题》
+                        </small>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" id="generateBtn">开始生成</button>
+                </form>
+            </div>
+
+            <!-- 加载中 -->
+            <div id="loadingScreen" class="card loading-screen" style="display: none;">
+                <div class="spinner"></div>
+                <p class="loading-text">正在生成识字小报，请稍候...</p>
+                <p class="loading-hint">AI 正在绘制中，这可能需要 30-90 秒...</p>
+            </div>
+
+            <!-- 结果展示 -->
+            <div id="resultScreen" class="card result-screen">
+                <h2>生成成功！</h2>
+                <img id="resultImage" class="result-image" alt="生成的识字小报">
+                <p class="result-info">处理时间：<span id="processingTime"></span> 秒</p>
+                <button class="btn btn-primary" onclick="downloadImage()">下载图片</button>
+                <button class="btn btn-secondary" onclick="resetForm()">生成新的小报</button>
+            </div>
+
+            <div class="footer">
+                <p>Powered by Nano Banana Pro AI</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 词库数据
+        const VOCABULARY_LIBRARY = {
+            '超市': {
+                coreElements: ['shōu yín yuán 收银员', 'huò jià 货架', 'shōu yín tái 收银台', 'bīng xiāng 冰箱', 'cāng kù 仓库'],
+                commonItems: ['píng guǒ 苹果', 'niú nǎi 牛奶', 'miàn bāo 面包', 'yá gāo 牙膏', 'wán jù 玩具', 'shuǐ guǒ 水果', 'shū cài 蔬菜', 'bǐng gān 饼干'],
+                environmentElements: ['chū kǒu 出口', 'rù kǒu 入口', 'dēng 灯', 'qiáng 墙', 'bāo zhuāng 包装']
+            },
+            '医院': {
+                coreElements: ['yī shēng 医生', 'hù shi 护士', 'zhěn suǒ 诊所', 'yào táng 药房', 'bing chuáng 病床'],
+                commonItems: ['tǐ wēn jì 体温计', 'yào 药', 'yī yuàn bāo 医院包', 'tīng zhěn qì 听诊器', 'zhēn 针', 'miàn zhēn 口罩', 'xiāo dú 消毒', 'yī fu 衣服'],
+                environmentElements: ['bìng rén 病人', 'mén zhěn 门诊', 'jí zhěn 急诊', 'guà hào 挂号']
+            },
+            '公园': {
+                coreElements: ['huā 花', 'shù 树', 'cǎo dì 草地', 'qiáo 桥', 'cháng yǐ 长椅'],
+                commonItems: ['qiū qiān 秋千', 'huá tǐ 滑梯', 'niǎo 鸟', 'hú dié 蝴蝶', 'māo 猫', 'gǒu 狗', 'yú 鱼', 'zi xíng chē 自行车'],
+                environmentElements: ['tài yáng 太阳', 'yún 云', 'tiān 天', 'dì 地', 'fēng 风']
+            },
+            '学校': {
+                coreElements: ['lǎo shī 老师', 'xué sheng 学生', 'jiào shì 教室', 'hēi bǎn 黑板', 'jiǎng tái 讲台'],
+                commonItems: ['shū 书', 'bǐ 笔', 'zuò yè 作业', 'shū bāo 书包', 'wén jù hé 文具盒', 'chǐ zi 尺子', 'xiàng pí 橡皮', 'kè zhuō 课桌'],
+                environmentElements: ['xiào mén 校门', 'zǒu láng 走廊', 'chuāng 窗', 'qiáng bì 墙壁']
+            },
+            '图书馆': {
+                coreElements: ['tú shū guǎn yuán 图书管理员', 'shū jià 书架', 'yuè lǎn shǐ 阅览室', 'jiè yu tái 借阅台', 'cāo zuò 操作'],
+                commonItems: ['shū 书', 'bào zhǐ 报纸', 'zá zhì 杂志', 'jiè shū zhèng 借书证', 'dian nǎo 电脑', 'yǐ zi 椅子', 'zhuō zi 桌子', 'dēng 灯'],
+                environmentElements: ['ān jìng 安静', 'mén 门', 'qiáng 墙', 'bāo zhuāng 包装']
+            }
+        };
+
+        // 全局变量
+        let apiKey = '';
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 检查是否有保存的 API Key
+            const savedApiKey = localStorage.getItem('nano_banana_api_key');
+            if (savedApiKey) {
+                apiKey = savedApiKey;
+                showMainScreen();
+            }
+
+            // API Key 表单提交
+            document.getElementById('apiKeyForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const inputApiKey = document.getElementById('apiKey').value.trim();
+                if (inputApiKey) {
+                    apiKey = inputApiKey;
+                    localStorage.setItem('nano_banana_api_key', apiKey);
+                    showMainScreen();
+                }
+            });
+
+            // 生成表单提交
+            document.getElementById('generateForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const scene = document.getElementById('scene').value;
+                const title = document.getElementById('title').value.trim();
+                if (scene && title) {
+                    generateNewsletter(scene, title);
+                }
+            });
+        });
+
+        // 显示主界面
+        function showMainScreen() {
+            document.getElementById('apiKeyScreen').style.display = 'none';
+            document.getElementById('mainScreen').style.display = 'block';
+        }
+
+        // 显示 API Key 界面
+        function showApiKeyScreen() {
+            document.getElementById('apiKeyScreen').style.display = 'flex';
+            document.getElementById('mainScreen').style.display = 'none';
+        }
+
+        // 更换 API Key
+        function changeApiKey() {
+            if (confirm('确定要更换 API Key 吗？')) {
+                localStorage.removeItem('nano_banana_api_key');
+                apiKey = '';
+                document.getElementById('apiKey').value = '';
+                showApiKeyScreen();
+            }
+        }
+
+        // 隐藏错误提示
+        function hideError() {
+            document.getElementById('errorMessage').classList.remove('show');
+        }
+
+        // 显示错误提示
+        function showError(message) {
+            document.getElementById('errorText').textContent = message;
+            document.getElementById('errorMessage').classList.add('show');
+        }
+
+        // 构建 Prompt
+        function buildPrompt(scene, title) {
+            const vocab = VOCABULARY_LIBRARY[scene];
+            const coreElements = vocab.coreElements.join(', ');
+            const commonItems = vocab.commonItems.join(', ');
+            const environmentElements = vocab.environmentElements.join(', ');
+
+            return `请生成一张儿童识字小报《${scene}》，竖版 A4，学习小报版式，适合 5–9 岁孩子 认字与看图识物。
+
+# 一、小报标题区（顶部）
+
+**顶部居中大标题**：《${title}》
+* **风格**：十字小报 / 儿童学习报感
+* **文本要求**：大字、醒目、卡通手写体、彩色描边
+* **装饰**：周围添加与 ${scene} 相关的贴纸风装饰，颜色鲜艳
+
+# 二、小报主体（中间主画面）
+
+画面中心是一幅 **卡通插画风的「${scene}」场景**：
+* **整体气氛**：明亮、温暖、积极
+* **构图**：物体边界清晰，方便对应文字，不要过于拥挤。
+
+**场景分区与核心内容**
+1. **核心区域 A（主要对象）**：表现 ${scene} 的核心活动。
+2. **核心区域 B（配套设施）**：展示相关的工具或物品。
+3. **核心区域 C（环境背景）**：体现环境特征（如墙面、指示牌等）。
+
+**主题人物**
+* **角色**：1 位可爱卡通人物（职业/身份：与 ${scene} 匹配）。
+* **动作**：正在进行与场景相关的自然互动。
+
+# 三、必画物体与识字清单（Generated Content）
+
+**请务必在画面中清晰绘制以下物体，并为其预留贴标签的位置：**
+
+**1. 核心角色与设施：**
+${coreElements}
+
+**2. 常见物品/工具：**
+${commonItems}
+
+**3. 环境与装饰：**
+${environmentElements}
+
+*(注意：画面中的物体数量不限于此，但以上列表必须作为重点描绘对象)*
+
+# 四、识字标注规则
+
+对上述清单中的物体，贴上中文识字标签：
+* **格式**：两行制（第一行拼音带声调，第二行简体汉字）。
+* **样式**：彩色小贴纸风格，白底黑字或深色字，清晰可读。
+* **排版**：标签靠近对应的物体，不遮挡主体。
+
+# 五、画风参数
+* **风格**：儿童绘本风 + 识字小报风
+* **色彩**：高饱和、明快、温暖 (High Saturation, Warm Tone)
+* **质量**：8k resolution, high detail, vector illustration style, clean lines.`;
+        }
+
+        // 生成识字小报
+        async function generateNewsletter(scene, title) {
+            hideError();
+            document.getElementById('inputForm').style.display = 'none';
+            document.getElementById('loadingScreen').style.display = 'block';
+            document.getElementById('resultScreen').style.display = 'none';
+
+            const prompt = buildPrompt(scene, title);
+            const startTime = Date.now();
+
+            try {
+                // 创建任务
+                const createResponse = await fetch('https://api.kie.ai/api/v1/jobs/createTask', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: 'nano-banana-pro',
+                        input: {
+                            prompt: prompt,
+                            image_input: [],
+                            aspect_ratio: '3:4',
+                            resolution: '2K',
+                            output_format: 'png'
+                        }
+                    })
+                });
+
+                const createData = await createResponse.json();
+
+                if (createData.code !== 200) {
+                    throw new Error(createData.msg || '创建任务失败');
+                }
+
+                const taskId = createData.data.taskId;
+
+                // 轮询任务状态
+                const result = await pollTaskStatus(taskId);
+
+                // 显示结果
+                document.getElementById('loadingScreen').style.display = 'none';
+                document.getElementById('resultScreen').style.display = 'block';
+                document.getElementById('resultImage').src = result.imageUrl;
+                document.getElementById('processingTime').textContent = ((Date.now() - startTime) / 1000).toFixed(1);
+
+            } catch (error) {
+                document.getElementById('loadingScreen').style.display = 'none';
+                document.getElementById('inputForm').style.display = 'block';
+                showError(error.message || '生成失败，请稍后重试');
+            }
+        }
+
+        // 轮询任务状态
+        async function pollTaskStatus(taskId) {
+            const MAX_ATTEMPTS = 30;
+            const POLL_INTERVAL = 3000;
+
+            for (let i = 0; i < MAX_ATTEMPTS; i++) {
+                const response = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${taskId}`, {
+                    headers: {
+                        'Authorization': `Bearer ${apiKey}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.code !== 200) {
+                    throw new Error('查询任务状态失败');
+                }
+
+                const taskData = data.data;
+
+                if (taskData.state === 'success') {
+                    const resultJson = JSON.parse(taskData.resultJson);
+                    if (resultJson.resultUrls && resultJson.resultUrls.length > 0) {
+                        return { imageUrl: resultJson.resultUrls[0] };
+                    }
+                    throw new Error('任务成功但未返回图片');
+                } else if (taskData.state === 'fail') {
+                    throw new Error(taskData.failMsg || '图片生成失败');
+                }
+
+                // 等待后继续轮询
+                await new Promise(resolve => setTimeout(resolve, POLL_INTERVAL));
+            }
+
+            throw new Error('任务处理超时');
+        }
+
+        // 下载图片
+        function downloadImage() {
+            const imageUrl = document.getElementById('resultImage').src;
+            const link = document.createElement('a');
+            link.href = imageUrl;
+            link.download = `识字小报_${Date.now()}.png`;
+            link.target = '_blank';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // 重置表单
+        function resetForm() {
+            document.getElementById('resultScreen').style.display = 'none';
+            document.getElementById('inputForm').style.display = 'block';
+            document.getElementById('title').value = '';
+        }
+    </script>
+</body>
+</html>
